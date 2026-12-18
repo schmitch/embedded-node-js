@@ -33,10 +33,12 @@ fi
 index="$(curl -fsSL --max-time 10 https://nodejs.org/dist/index.tab 2>/dev/null)" || exit 0
 { echo "$now" > "$STAMP"; } 2>/dev/null
 
-# Newest release that ships every archive we embed: "<version>\t<date>\t<lts>".
-latest="$(awk -F'\t' -v need="$REQUIRED_FILES" '
+# Newest release of the embedded major version that ships every archive we
+# embed: "<version>\t<date>\t<lts>". Each branch stays on one major version
+# (main: Node.js 24, main-v26: Node.js 26), so a newer major never qualifies.
+latest="$(awk -F'\t' -v need="$REQUIRED_FILES" -v major="v${current%%.*}." '
   BEGIN { n = split(need, files, " ") }
-  NR > 1 {
+  NR > 1 && index($1, major) == 1 {
     for (i = 1; i <= n; i++) if (index("," $3 ",", "," files[i] ",") == 0) next
     sub(/^v/, "", $1)
     print $1 "\t" $2 "\t" $10
@@ -66,10 +68,7 @@ fi
 files="$(git -C "$ROOT" grep -l -F "$current" 2>/dev/null | tr '\n' ' ')"
 [[ -n "$files" ]] || files=".github/workflows/publish.yml README.md src/NodeJs.Embedded/README.md scripts/download-node.sh"
 
-echo "Monthly Node.js check: a newer Node.js is available for the embedded runtime: $current -> $latest_version (released $latest_date, $status)."
-if [[ "${current%%.*}" != "${latest_version%%.*}" ]]; then
-  echo "This is a new major version. Review https://github.com/nodejs/node/blob/main/doc/changelogs/CHANGELOG_V${latest_version%%.*}.md for breaking changes and mention them to the user."
-fi
+echo "Monthly Node.js check: a newer Node.js ${current%%.*} is available for the embedded runtime: $current -> $latest_version (released $latest_date, $status)."
 cat <<EOF
 Tell the user about this at the start of your first reply and offer to do the upgrade (if they already asked for an upgrade or general maintenance, just do it). Upgrade steps:
 1. Replace $current with $latest_version in: $files
