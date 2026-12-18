@@ -13,7 +13,7 @@ This is the `main-v26` branch, which ships **Node.js 26** as the `Envisia.Embedd
 ## Local workflow
 ```bash
 # Fetch Node distributions (customize NODE_VERSION as needed)
-./scripts/download-node.sh 26.12.1
+./scripts/download-node.sh 26.15.1
 
 # Pack all packages
 dotnet pack src/NodeJs.Embedded/NodeJs.Embedded.csproj -c Release
@@ -56,7 +56,7 @@ To align local packs with a tag version, pass `/p:Version=<tag>` and `/p:Embedde
 
 ## GitHub Actions
 - Workflow builds on `ubuntu-latest` with .NET 9 for pushes to `main-v26`, `node26-v*` tags, and pull requests.
-- Downloads Node archives for `win-x64`, `win-arm64`, `linux-x64`, `linux-arm64`, `osx-x64`, `osx-arm64` (default `NODE_VERSION=26.12.1`).
+- Downloads Node archives for `win-x64`, `win-arm64`, `linux-x64`, `linux-arm64`, `osx-x64`, `osx-arm64` (default `NODE_VERSION=26.15.1`).
 - Packs all helper + native packages and uploads them as artifacts.
 - On a release tag, a separate `publish` job pushes the packages to nuget.org with [trusted publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing), so no API key is stored in the repository. It needs:
   - a trusted publishing policy on nuget.org (owned by the account that owns the packages) with Repository Owner `schmitch`, Repository `embedded-node-js`, Workflow File `publish.yml` and Environment `nuget`;
@@ -65,4 +65,4 @@ To align local packs with a tag version, pass `/p:Version=<tag>` and `/p:Embedde
 - If the workflow runs on a tag `node26-vX.Y.Z`, `X.Y.Z` is used as the package version; otherwise it defaults to 0.2.0. Plain `vX.Y.Z` tags are the Node 24 releases from `main` and are ignored by this branch's workflow.
 
 ## Keeping Node.js up to date
-`.claude/settings.json` registers a Claude Code `SessionStart` hook (`.claude/hooks/check-node-update.sh`). When a new session starts, at most once a month (counted from the last check in this checkout or the last commit that changed `NODE_VERSION`), it looks up the newest Node.js release on `nodejs.org` that ships all six archives. If that release is newer than `NODE_VERSION`, Claude offers to bump it and verify the downloads. Set `NODE_UPDATE_CHECK_FORCE=1` to skip the monthly throttle.
+`.claude/settings.json` registers a Claude Code `SessionStart` hook (`.claude/hooks/check-node-update.sh`). When a new session starts, at most once a month (counted from the last check in this checkout or the last commit that changed `NODE_VERSION`), it looks up the newest release of the embedded Node.js major version (24 on `main`, 26 on `main-v26`) on `nodejs.org` that ships all six archives; a newer major version gets its own branch and package line. If that release is newer than `NODE_VERSION`, Claude offers to bump it and verify the downloads. Set `NODE_UPDATE_CHECK_FORCE=1` to skip the monthly throttle.
